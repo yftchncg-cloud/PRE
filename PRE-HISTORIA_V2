@@ -1,0 +1,174 @@
+-- Rayfield Sirius (FUNCIONA NO DELTA)
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = " PRE-HISTORIA V2",
+    LoadingTitle = "Carregando...",
+    LoadingSubtitle = "CRIADOR - ADRIANO",
+    Theme = "Adriano tiktok",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "PRE-HISTORIA V2",
+        FileName = "Config"
+    },
+    KeySystem = false
+})
+
+local Tab = Window:CreateTab("Main", 4483362458)
+
+local player = game.Players.LocalPlayer
+
+-- ================================
+-- PASTAS
+-- ================================
+
+local crystalsFolder = game.Workspace:WaitForChild("Environment")
+:WaitForChild("Gatherable"):WaitForChild("Crystals")
+
+local meatFolder = game.Workspace:WaitForChild("Environment")
+:WaitForChild("Interactive"):WaitForChild("Food")
+:WaitForChild("Meat"):WaitForChild("Basic")
+
+-- ================================
+-- FUNÇÕES AUXILIARES
+-- ================================
+
+local function getPart(obj)
+	if obj:IsA("BasePart") then return obj end
+	if obj:IsA("Model") then return obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart") end
+	return nil
+end
+
+local function createESP(obj, part, color, text)
+	if obj:FindFirstChild("ESPTag") then return end
+
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "ESPTag"
+	tag.Adornee = part
+	tag.AlwaysOnTop = true
+	tag.Size = UDim2.new(0, 200, 0, 50)
+	tag.Parent = game.CoreGui
+
+	local label = Instance.new("TextLabel", tag)
+	label.Size = UDim2.new(1,0,1,0)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = color
+	label.TextScaled = true
+	label.Font = Enum.Font.SourceSansBold
+	label.Text = text
+
+	local mark = Instance.new("Folder")
+	mark.Name = "ESPTag"
+	mark.Parent = obj
+end
+
+local function toggleESP(folder, state, color, text)
+	for _, obj in ipairs(folder:GetDescendants()) do
+		local part = getPart(obj)
+		if part then
+			if state then
+				createESP(obj, part, color, text)
+			else
+				if obj:FindFirstChild("ESPTag") then
+					obj.ESPTag:Destroy()
+				end
+				if game.CoreGui:FindFirstChild("ESPTag") then
+					game.CoreGui.ESPTag:Destroy()
+				end
+			end
+		end
+	end
+end
+
+local function getRandomPart(folder)
+	local list = {}
+	for _, obj in ipairs(folder:GetDescendants()) do
+		local p = getPart(obj)
+		if p then table.insert(list, p) end
+	end
+	return #list > 0 and list[math.random(#list)] or nil
+end
+
+local function teleportTo(part)
+	local chr = player.Character or player.CharacterAdded:Wait()
+	local root = chr:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.CFrame = part.CFrame + Vector3.new(0,5,0)
+	end
+end
+
+-- ================================
+-- TOGGLES & BUTTONS (VISUAL HUB)
+-- ================================
+
+-- ESP CRISTAIS
+Tab:CreateToggle({
+    Name = "ESP Cristais",
+    CurrentValue = false,
+    Flag = "ESP_Crystal",
+    Callback = function(Value)
+        toggleESP(crystalsFolder, Value, Color3.fromRGB(0,255,255), "Cristal")
+    end,
+})
+
+-- ESP CARNE
+Tab:CreateToggle({
+    Name = "ESP Carne",
+    CurrentValue = false,
+    Flag = "ESP_Meat",
+    Callback = function(Value)
+        toggleESP(meatFolder, Value, Color3.fromRGB(255,100,100), "Carne")
+    end,
+})
+
+-- TP CRISTAL
+Tab:CreateButton({
+    Name = "TP Cristal Aleatório",
+    Callback = function()
+        local r = getRandomPart(crystalsFolder)
+        if r then teleportTo(r) end
+    end,
+})
+
+-- TP CARNE
+Tab:CreateButton({
+    Name = "TP Carne Aleatória",
+    Callback = function()
+        local r = getRandomPart(meatFolder)
+        if r then teleportTo(r) end
+    end,
+})
+
+-- AUTO COLETAR
+local autoNear = false
+
+Tab:CreateToggle({
+    Name = "Auto Coletar Perto",
+    CurrentValue = false,
+    Flag = "AutoNear",
+    Callback = function(Value)
+        autoNear = Value
+    end,
+})
+
+task.spawn(function()
+	while task.wait(0.15) do
+		if autoNear then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				for _, obj in ipairs(crystalsFolder:GetDescendants()) do
+					local part = getPart(obj)
+					if part and (root.Position - part.Position).Magnitude <= 12 then
+						for _, v in ipairs(obj.Parent:GetDescendants()) do
+							if v:IsA("ProximityPrompt") then
+								fireproximityprompt(v)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
+Rayfield:LoadConfiguration()
